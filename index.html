@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>포인트 관리 시스템 (GitHub Standalone)</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; background-color: #fafafa; }
+    .container { max-width: 1050px; margin: auto; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: center; font-size: 13px; }
+    th { background-color: #f4f4f4; }
+    button { padding: 5px 10px; cursor: pointer; margin: 2px; }
+    .section { display: none; margin-top: 20px; border: 1px solid #ccc; padding: 15px; border-radius: 8px; }
+    .active { display: block; }
+    .btn-mode { padding: 10px 20px; font-size: 16px; margin-bottom: 10px; cursor: pointer; }
+    .tier-badge { font-weight: bold; color: #d35400; }
+    .error-msg { color: red; font-size: 14px; margin-top: 10px; display: block; }
+    .pw-box { margin: 15px 0; }
+    .pw-box input { padding: 8px; font-size: 16px; }
+    .pw-box button { padding: 8px 15px; font-size: 16px; }
+    .admin-tabs { margin-bottom: 15px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .admin-tabs button { padding: 8px 15px; font-weight: bold; background-color: #e0e0e0; border: none; border-radius: 4px; }
+    .admin-tabs button:hover { background-color: #ccc; }
+    .shop-form { margin-bottom: 20px; padding: 15px; background-color: #f9f9f9; border: 1px solid #ddd; border-radius: 5px; }
+    .shop-form input, .shop-form select { padding: 8px; margin-right: 5px; font-size: 14px; }
+    .shop-form .btn-save { background-color: #4CAF50; color: white; font-weight: bold; border: none; padding: 9px 15px; border-radius: 4px; }
+    .reason-input { width: 80px; padding: 4px; font-size: 12px; }
+    .admin-shop-select { max-width: 150px; padding: 4px; font-size: 12px; }
+    .purchase-btn { padding: 6px 10px; background: #1f4e78; color: white; border: none; border-radius: 4px; font-weight: bold; }
+    .grade-box { margin-top: 20px; }
+    .grade-title { margin-top: 25px; margin-bottom: 5px; font-size: 18px; font-weight: bold; }
+    .grade-sub { margin-top: 20px; margin-bottom: 5px; font-size: 16px; font-weight: bold; color: #333; }
+    .grade-note { font-size: 13px; color: #666; margin-top: 6px; }
+    .bulk-box { display: none; margin-bottom: 15px; padding: 15px; background: #f9f9f9; border: 1px solid #ddd; border-radius: 8px; }
+    .bulk-box input { padding: 8px; margin-right: 6px; }
+    .btn-toggle-box { padding: 6px 12px; font-weight: bold; border-radius: 4px; border: none; color: white; }
+    .btn-box-on { background-color: #27ae60; }
+    .btn-box-off { background-color: #e74c3c; }
+    .inflation-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 15px 0 20px; }
+    .summary-card { padding: 14px; border: 1px solid #d8e1eb; border-radius: 10px; background: #f7fbff; text-align: center; }
+    .summary-label { font-size: 13px; color: #607080; margin-bottom: 5px; }
+    .summary-value { font-size: 22px; font-weight: bold; color: #1f4e78; }
+    .shop-stage-note { font-size: 13px; color: #666; margin: 5px 0 10px; }
+    .loot-box-guide { margin-top: 16px; }
+    .loot-box-card { margin: 10px 0; padding: 12px; border: 1px solid #d8e1eb; border-radius: 8px; background: #f7fbff; }
+    .loot-box-card h4 { margin: 0 0 8px; color: #1f4e78; }
+    .loot-box-card ul { margin: 6px 0 0; padding-left: 20px; }
+    .puzzle-container { margin-top: 20px; text-align: center; background: #fff; border: 1px solid #ddd; padding: 15px; border-radius: 8px; }
+    .puzzle-board { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 400px; margin: 15px auto; }
+    .puzzle-quadrant { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+    .p-tile { width: 100%; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: bold; color: #333; border: 1px solid rgba(0,0,0,0.1); cursor: pointer; user-select: none; border-radius: 3px; background-color: #eee; }
+    .p-tile:active { transform: scale(0.95); }
+    .p-tile.opened { filter: brightness(0.9); background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23fff" opacity="0.6"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>'); background-size: contain; background-repeat: no-repeat; background-position: center; color: transparent; }
+    .q1 .p-tile:not(.opened) { background-color: #8ce99a; }
+    .q2 .p-tile:not(.opened) { background-color: #ffa8a8; }
+    .q3 .p-tile:not(.opened) { background-color: #ffe066; }
+    .q4 .p-tile:not(.opened) { background-color: #74c0fc; }
+    .puzzle-actions { margin-top: 15px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    .puzzle-actions button { padding: 8px 15px; font-size: 14px; font-weight: bold; border: none; border-radius: 5px; color: white; cursor: pointer; }
+    .btn-rand { background-color: #9b59b6; }
+    .btn-spec { background-color: #e67e22; }
+    .puzzle-desc { font-size: 13px; color: #555; margin-top: 10px; line-height: 1.5; text-align: left; background: #f9f9f9; padding: 10px; border-radius: 5px; border: 1px solid #eee; }
+    .backup-bar { margin-bottom: 15px; padding: 10px; background: #f0f4f8; border-radius: 6px; font-size: 13px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    @media (max-width: 640px) { .inflation-summary { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>포인트 관리 앱</h2>
+    <div class="inflation-summary">
+      <div class="summary-card">
+        <div class="summary-label">참여자 포인트 총합</div>
+        <div id="totalPointsValue" class="summary-value">0점</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-label">현재 인플레이션 단계</div>
+        <div id="inflationStageValue" class="summary-value">1단계</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-label">상점 필요점수 인상률</div>
+        <div id="inflationRateValue" class="summary-value">+0%</div>
+      </div>
+    </div>
+
+    <button class="btn-mode" onclick="showStudentLogin()">학생 모드</button>
+    <button class="btn-mode" onclick="showSection('passwordSection')">관리자 모드</button>
+
+    <!-- 학생 로그인 -->
+    <div id="studentLoginSection" class="section active">
+      <h3>🎓 학생 로그인</h3>
+      <p>이름과 비밀번호를 입력해 주세요.</p>
+      <div class="pw-box">
+        <input type="text" id="studentLoginName" placeholder="이름" autocomplete="username">
+        <input type="password" id="studentLoginPw" placeholder="비밀번호" autocomplete="current-password">
+        <button onclick="loginStudent()">로그인</button>
+      </div>
+      <span id="studentLoginError" class="error-msg"></span>
+      <div style="font-size:13px; color:#666; margin-top:8px;">
+        처음 로그인하는 학생은 입력한 비밀번호가 자동 저장됩니다.
+      </div>
+    </div>
+
+    <!-- 학생 화면 -->
+    <div id="studentSection" class="section">
+      <h3>내 정보 확인</h3>
+      <div id="studentResult" style="margin-top: 15px;"></div>
+      <button onclick="studentLogout()" style="margin-top:10px;">로그아웃</button>
+
+      <div id="studentHistorySection" style="display:none; margin-top: 20px;">
+        <h3>📝 내 포인트 내역</h3>
+        <div id="studentHistoryList"></div>
+      </div>
+
+      <div id="shopSection" style="display:none; margin-top: 20px;">
+        <h3>🛒 포인트 상점</h3>
+        <div id="shopStageNote" class="shop-stage-note"></div>
+        <ul id="shopList"></ul>
+        <div id="lootBoxGuide" class="loot-box-guide"></div>
+      </div>
+
+      <div id="puzzleSection" style="display:none;" class="puzzle-container">
+        <h3 style="margin-top:0;">🧩 퍼즐 맞추기 이벤트</h3>
+        <div class="puzzle-desc">
+          - <strong>1P 랜덤뽑기</strong>: 1~64 랜덤 (중복 가능)<br>
+          - <strong>3P 선택뽑기</strong>: 원하는 타일 확정 열기<br>
+          - 홀수 타일 오픈 시 <strong>+2점</strong> / 짝수 오픈 시 <strong>-1점</strong><br>
+          - 각 구역(색상별 16개) 완성 시 <strong>+10점</strong><br>
+          - 64개 전체 완성 시 <strong>스타벅스 아메리카노 지급!</strong>
+        </div>
+        <div class="puzzle-actions">
+          <button class="btn-rand" onclick="doPuzzle('random')">🎲 1포인트 랜덤 뽑기</button>
+          <button class="btn-spec" onclick="enableSpecificPuzzleMode()">🎯 3포인트 선택 뽑기</button>
+        </div>
+        <div id="puzzleBoard" class="puzzle-board"></div>
+      </div>
+
+      <div id="studentGradeSection" class="grade-box">
+        <h3>🏅 등급 안내</h3>
+        <div id="studentGradeContainer"></div>
+      </div>
+    </div>
+
+    <!-- 관리자 인증 -->
+    <div id="passwordSection" class="section">
+      <h3>관리자 인증</h3>
+      <p>관리자 비밀번호를 입력해 주세요.</p>
+      <div class="pw-box">
+        <input type="password" id="adminPw" placeholder="비밀번호">
+        <button onclick="checkPassword()">확인</button>
+      </div>
+      <span id="pwError" class="error-msg"></span>
+    </div>
+
+    <!-- 관리자 화면 -->
+    <div id="adminSection" class="section">
+      <div class="admin-tabs">
+        <button onclick="toggleAdminTab('adminStudentTab')">👤 학생/내역 관리</button>
+        <button onclick="toggleAdminTab('adminShopTab')">🛒 포인트 상점 관리</button>
+        <button onclick="toggleAdminTab('adminGradeTab')">🏅 등급표 보기</button>
+      </div>
+
+      <div class="backup-bar">
+        <strong>💾 로컬 데이터 관리:</strong>
+        <button onclick="exportDataJson()">백업 내보내기(JSON)</button>
+        <button onclick="document.getElementById('importFile').click()">백업 불러오기</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importDataJson(event)">
+        <button onclick="resetAllData()" style="color:red;">초기화</button>
+      </div>
+
+      <div id="adminStudentTab">
+        <h3>학생 관리</h3>
+        <div style="margin-bottom: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <input type="text" id="newStudentName" placeholder="새 학생 이름" style="padding:5px; width:130px;">
+          <input type="number" id="newStudentScore" placeholder="초기 점수" value="0" style="padding:5px; width:80px;">
+          <button onclick="addStudent()">학생 추가</button>
+          <span style="color:#ccc;">|</span>
+          <button onclick="runSettlement()">정산</button>
+          <button onclick="toggleBulkInput()">일괄입력</button>
+          <button id="lootBoxToggleBtn" class="btn-toggle-box btn-box-on" onclick="toggleLootBoxStatus()">상자 구매 ON</button>
+        </div>
+
+        <div id="bulkInputSection" class="bulk-box">
+          <h4 style="margin-top:0;">일괄입력</h4>
+          <div style="margin-bottom:10px;">
+            <input type="text" id="bulkReason" placeholder="내역(사유) 입력" style="width:220px;">
+            <input type="number" id="bulkAmount" placeholder="포인트 입력 (차감은 -값)" style="width:220px;">
+            <button onclick="selectAllTableStudents(true)">전체선택</button>
+            <button onclick="selectAllTableStudents(false)">전체해제</button>
+            <button onclick="saveBulkInput()">저장</button>
+          </div>
+          <div style="font-size:13px; color:#666;">아래 학생 관리 표의 체크박스를 선택한 뒤 저장하세요.</div>
+        </div>
+
+        <div id="adminTableContainer"></div>
+
+        <h3 style="margin-top: 30px;">전체 포인트 변동 내역</h3>
+        <button onclick="loadHistory()">내역 새로고침</button>
+        <div id="historyTableContainer"></div>
+      </div>
+
+      <div id="adminShopTab" style="display:none;">
+        <h3>포인트 상점 관리</h3>
+        <div class="shop-form">
+          <h4 style="margin-top: 0;">새 상품 추가</h4>
+          <input type="text" id="newItemName" placeholder="내용 (상품명)" style="width: 150px;">
+          <input type="number" id="newItemPrice" placeholder="차감 점수" style="width: 100px;">
+          <select id="newItemStatus">
+            <option value="O">O (활성화)</option>
+            <option value="X">X (비활성화)</option>
+          </select>
+          <button class="btn-save" onclick="saveShopItem()">저장</button>
+        </div>
+        <div id="adminShopTableContainer"></div>
+      </div>
+
+      <div id="adminGradeTab" style="display:none;">
+        <h3>등급표 보기</h3>
+        <div id="adminGradeContainer"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===== 설정 및 초기 데이터 =====
+    const STORAGE_KEY = 'POINT_SYSTEM_STANDALONE_V1';
+    const ADMIN_PASSWORD = 'chaos1090~';
+
+    const LOOT_BOX_CONFIG = {
+      '동상자': { price: 1, maxNumber: 100000, prizeMins: [{ rank: 1, min: 99991 }, { rank: 2, min: 99900 }, { rank: 3, min: 95001 }, { rank: 4, min: 90001 }] },
+      '은상자': { price: 3, maxNumber: 50000, prizeMins: [{ rank: 1, min: 49991 }, { rank: 2, min: 49901 }, { rank: 3, min: 47501 }, { rank: 4, min: 45001 }] },
+      '금상자': { price: 5, maxNumber: 30000, prizeMins: [{ rank: 1, min: 29991 }, { rank: 2, min: 29901 }, { rank: 3, min: 28501 }, { rank: 4, min: 27001 }] },
+      '다이아몬드 상자': { price: 10, maxNumber: 10000, prizeMins: [{ rank: 1, min: 9991 }, { rank: 2, min: 9901 }, { rank: 3, min: 9501 }, { rank: 4, min: 8001 }] }
+    };
+
+    const DEFAULT_DB = {
+      lootBoxEnabled: true,
+      students: [
+        { id: 1, name: '홍길동', score: 20, password: '' },
+        { id: 2, name: '김철수', score: 55, password: '' },
+        { id: 3, name: '이영희', score: 120, password: '' }
+      ],
+      history: [],
+      shopItems: [
+        { name: '동상자', price: 1, active: 'O' },
+        { name: '은상자', price: 3, active: 'O' },
+        { name: '금상자', price: 5, active: 'O' },
+        { name: '다이아몬드 상자', price: 10, active: 'O' }
+      ],
+      lootBoxRewards: {
+        '동상자': { 1: '100', 2: '30', 3: '10', 4: '상자 당첨 확률 +10%' },
+        '은상자': { 1: '200', 2: '50', 3: '20', 4: '상자 당첨 확률 +10%' },
+        '금상자': { 1: '300', 2: '80', 3: '30', 4: '상자 당첨 확률 +20%' },
+        '다이아몬드 상자': { 1: '500', 2: '150', 3: '50', 4: '상자 당첨 확률 +30%' }
+      },
+      boxBonuses: {}, // { 이름: 보너스% }
+      puzzles: {}     // { 이름: { opened: [], areas: [] } }
+    };
+
+    function loadDB() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        saveDB(DEFAULT_DB);
+        return JSON.parse(JSON.stringify(DEFAULT_DB));
+      }
+      try {
+        return JSON.parse(raw);
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_DB));
+      }
+    }
+
+    function saveDB(db) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    }
+
+    function nowStr() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    // ===== 핵심 계산 로직 (구 Code.gs 이식) =====
+    function calculateTier(score) {
+      if (score <= 0) return "지하실";
+      if (score < 50) return "1층";
+      if (score < 100) return "2층";
+      if (score < 300) return "3층";
+      if (score < 500) return "4층";
+      if (score < 1000) return "5층";
+      return "6층";
+    }
+
+    function getTierBoxProbabilityBonus(score) {
+      const point = Number(score) || 0;
+      if (point <= 0) return 0;
+      if (point < 50) return 10;
+      if (point < 100) return 20;
+      if (point < 300) return 30;
+      if (point < 500) return 40;
+      if (point < 1000) return 50;
+      return 100;
+    }
+
+    function getInflationInfo() {
+      const db = loadDB();
+      const totalPoints = db.students.reduce((sum, s) => sum + (Number(s.score) || 0), 0);
+      let stage = 1, rate = 0, multiplier = 1;
+      if (totalPoints <= 500) { stage = 1; rate = 0; multiplier = 1; }
+      else if (totalPoints <= 1000) { stage = 2; rate = 20; multiplier = 1.2; }
+      else if (totalPoints <= 1500) { stage = 3; rate = 40; multiplier = 1.4; }
+      else if (totalPoints <= 2000) { stage = 4; rate = 60; multiplier = 1.6; }
+      else { stage = 5; rate = 100; multiplier = 2; }
+      return { totalPoints, stage, stageName: stage + '단계', rate, multiplier };
+    }
+
+    function getEffectiveShopPrice(itemName, basePrice, multiplier) {
+      const box = LOOT_BOX_CONFIG[String(itemName || '').trim()];
+      return box ? box.price : Math.ceil((Number(basePrice) || 0) * multiplier);
+    }
+
+    function drawLootBox(box, probabilityBonus) {
+      const rawNumber = Math.floor(Math.random() * box.maxNumber) + 1;
+      const bonusRate = probabilityBonus / 100;
+      let wonRank = null;
+      for (let i = 0; i < box.prizeMins.length; i++) {
+        const rule = box.prizeMins[i];
+        const originalRange = box.maxNumber - rule.min + 1;
+        const expandedRange = Math.floor(originalRange * (1 + bonusRate));
+        const adjustedMin = Math.max(1, box.maxNumber - expandedRange + 1);
+        if (rawNumber >= adjustedMin) { wonRank = rule.rank; break; }
+      }
+      return { rawNumber, adjustedNumber: rawNumber, probabilityBonus, rank: wonRank };
+    }
+
+    function parseProbabilityBonus(reward) {
+      const match = String(reward == null ? '' : reward).match(/상자\s*당첨\s*확률\s*\+\s*(\d+(?:\.\d+)?)\s*%/);
+      if (!match) return 0;
+      const val = Number(match[1]);
+      return val < 10 ? val * 10 : val;
+    }
+
+    function isPointReward(reward) {
+      return reward !== '' && reward != null && Number.isFinite(Number(reward));
+    }
+
+    function getStudentData() {
+      const db = loadDB();
+      return db.students.map(s => {
+        const tierBonus = getTierBoxProbabilityBonus(s.score);
+        const earnedBonus = Number(db.boxBonuses[s.name]) || 0;
+        return {
+          row: s.id,
+          name: s.name,
+          score: Number(s.score) || 0,
+          tier: calculateTier(s.score),
+          tierBoxProbabilityBonus: tierBonus,
+          earnedBoxProbabilityBonus: earnedBonus,
+          boxProbabilityBonus: tierBonus + earnedBonus
+        };
+      });
+    }
+
+    function getLootBoxInfo() {
+      const db = loadDB();
+      return Object.keys(LOOT_BOX_CONFIG).map(name => {
+        const box = LOOT_BOX_CONFIG[name];
+        let upper = box.maxNumber;
+        const prizeRanges = box.prizeMins.map(rule => {
+          const result = {
+            rank: rule.rank,
+            range: rule.min.toLocaleString('ko-KR') + ' ~ ' + upper.toLocaleString('ko-KR'),
+            reward: (db.lootBoxRewards[name] && db.lootBoxRewards[name][rule.rank]) || ''
+          };
+          upper = rule.min - 1;
+          return result;
+        });
+        return { name, price: box.price, prizeRanges };
+      });
+    }
+
+    // ===== UI 상태 변수 =====
+    let selectedStudent = null;
+    let currentPuzzleData = [];
+    let isSpecificMode = false;
+
+    function loadInflationInfo() {
+      const info = getInflationInfo();
+      document.getElementById('totalPointsValue').innerText = info.totalPoints.toLocaleString('ko-KR') + '점';
+      document.getElementById('inflationStageValue').innerText = info.stageName;
+      document.getElementById('inflationRateValue').innerText = '+' + info.rate + '%';
+    }
+
+    function showSection(sectionId) {
+      ['studentLoginSection', 'studentSection', 'passwordSection', 'adminSection'].forEach(id => {
+        document.getElementById(id).classList.remove('active');
+      });
+      document.getElementById(sectionId).classList.add('active');
+      if (sectionId === 'passwordSection') {
+        document.getElementById('adminPw').value = '';
+        document.getElementById('pwError').innerText = '';
+      }
+    }
+
+    function showStudentLogin() {
+      selectedStudent = null;
+      document.getElementById('studentLoginError').innerText = '';
+      showSection('studentLoginSection');
+      document.getElementById('studentLoginName').focus();
+    }
+
+    function loginStudent() {
+      const name = document.getElementById('studentLoginName').value.trim();
+      const password = document.getElementById('studentLoginPw').value;
+      const errorBox = document.getElementById('studentLoginError');
+
+      if (!name || !password) {
+        errorBox.innerText = '이름과 비밀번호를 모두 입력해 주세요.';
+        return;
+      }
+
+      const db = loadDB();
+      const student = db.students.find(s => s.name === name);
+      if (!student) {
+        errorBox.innerText = '등록되지 않은 학생 이름입니다.';
+        return;
+      }
+
+      let firstLogin = false;
+      if (!student.password) {
+        student.password = password;
+        saveDB(db);
+        firstLogin = true;
+      } else if (student.password !== password) {
+        errorBox.innerText = '비밀번호가 일치하지 않습니다.';
+        return;
+      }
+
+      errorBox.innerText = '';
+      document.getElementById('studentLoginPw').value = '';
+      selectedStudent = { row: student.id, name: student.name, password };
+
+      showSection('studentSection');
+      renderStudentInfo(getStudentData().find(s => s.row === student.id));
+      if (firstLogin) alert('최초 로그인 성공! 입력하신 비밀번호가 등록되었습니다.');
+
+      loadStudentHistoryForCurrentStudent();
+      loadStudentShop();
+      loadPuzzleBoard();
+      loadGradeTables();
+      loadInflationInfo();
+    }
+
+    function renderStudentInfo(student) {
+      const totalBonus = (student.tierBoxProbabilityBonus || 0) + (student.earnedBoxProbabilityBonus || 0);
+      document.getElementById('studentResult').innerHTML = `
+        <div style="font-size: 18px; line-height: 1.6;">
+          <strong>${student.name}</strong> 학생의 현재 포인트:
+          <span style="color: blue; font-size: 22px; font-weight: bold;">${student.score}점</span><br>
+          현재 등급: <span class="tier-badge">${student.tier}</span><br>
+          상자 당첨 확률 보정: <strong>+${totalBonus}%</strong>
+          (등급 +${student.tierBoxProbabilityBonus || 0}%, 보유 +${student.earnedBoxProbabilityBonus || 0}%)
+        </div>
+      `;
+    }
+
+    function studentLogout() {
+      selectedStudent = null;
+      document.getElementById('studentLoginName').value = '';
+      document.getElementById('studentLoginPw').value = '';
+      showStudentLogin();
+    }
+
+    function loadStudentHistoryForCurrentStudent() {
+      if (!selectedStudent) return;
+      const db = loadDB();
+      const logs = db.history.filter(h => h.name === selectedStudent.name).slice().reverse();
+      const box = document.getElementById('studentHistoryList');
+      document.getElementById('studentHistorySection').style.display = 'block';
+
+      if (logs.length === 0) { box.innerHTML = '<p>변동 내역이 없습니다.</p>'; return; }
+      let html = `<table><tr><th>일시</th><th>변동 포인트</th><th>내역(사유)</th></tr>`;
+      logs.forEach(log => {
+        const color = log.score >= 0 ? 'blue' : 'red';
+        const sign = log.score > 0 ? '+' : '';
+        html += `<tr><td>${log.date}</td><td style="color:${color}; font-weight:bold;">${sign}${log.score}</td><td style="text-align:left;">${log.reason}</td></tr>`;
+      });
+      box.innerHTML = html + '</table>';
+    }
+
+    function loadStudentShop() {
+      if (!selectedStudent) return;
+      const db = loadDB();
+      const inflation = getInflationInfo();
+      const shopSection = document.getElementById('shopSection');
+      const shopList = document.getElementById('shopList');
+      const shopStageNote = document.getElementById('shopStageNote');
+      const guideBox = document.getElementById('lootBoxGuide');
+
+      shopSection.style.display = 'block';
+      if (!db.lootBoxEnabled) {
+        shopStageNote.innerHTML = `<strong style="color:red;">현재 관리자에 의해 상자 구매가 비활성화(OFF)되어 있습니다.</strong>`;
+        shopList.innerHTML = '<li>현재 구매 가능한 상자가 없습니다.</li>';
+        guideBox.innerHTML = '';
+        return;
+      }
+
+      shopStageNote.innerHTML = `현재 <strong>${inflation.stageName}</strong> 적용 중 (랜덤 상자는 고정 점수로 판매됩니다)`;
+      const items = db.shopItems.filter(i => i.active === 'O' && LOOT_BOX_CONFIG[i.name]);
+      if (items.length === 0) {
+        shopList.innerHTML = '<li>현재 구매 가능한 상자가 없습니다.</li>';
+      } else {
+        shopList.innerHTML = items.map(item => {
+          const price = getEffectiveShopPrice(item.name, item.price, inflation.multiplier);
+          return `<li style="margin-bottom: 8px;">
+            <span style="font-size: 15px;"><strong>${item.name}</strong> - <strong>${price}점</strong></span>
+            <button class="purchase-btn" onclick="buyShopItem('${escapeJsString(item.name)}', ${item.price})">구매하기</button>
+          </li>`;
+        }).join('');
+      }
+
+      const lootBoxes = getLootBoxInfo();
+      let gHtml = `<h3>🎁 랜덤 상자 안내</h3>`;
+      lootBoxes.forEach(box => {
+        gHtml += `<div class="loot-box-card"><h4>${box.name} (${box.price}점)</h4><ul>`;
+        box.prizeRanges.forEach(p => {
+          gHtml += `<li><strong>${p.rank}등</strong> (최종 난수 ${p.range}): ${p.reward || '상품 정보 없음'}</li>`;
+        });
+        gHtml += `</ul></div>`;
+      });
+      guideBox.innerHTML = gHtml;
+    }
+
+    function buyShopItem(itemName, basePrice) {
+      if (!selectedStudent || !confirm(`"${itemName}" 상품을 구매하시겠습니까?`)) return;
+      const db = loadDB();
+      const student = db.students.find(s => s.id === selectedStudent.row);
+      const inflation = getInflationInfo();
+      const boxConfig = LOOT_BOX_CONFIG[itemName];
+      const price = getEffectiveShopPrice(itemName, basePrice, inflation.multiplier);
+
+      if (boxConfig && !db.lootBoxEnabled) { alert('상자 구매가 OFF 상태입니다.'); return; }
+      if (student.score < price) { alert(`포인트가 부족합니다. 필요: ${price}점 / 현재: ${student.score}점`); return; }
+
+      let msg = '';
+      if (boxConfig) {
+        const tierBonus = getTierBoxProbabilityBonus(student.score);
+        let earnedBonus = Number(db.boxBonuses[student.name]) || 0;
+        const draw = drawLootBox(boxConfig, tierBonus + earnedBonus);
+        let reward = null, pointReward = 0;
+        if (draw.rank) {
+          reward = db.lootBoxRewards[itemName]?.[draw.rank] || '';
+          const addBonus = parseProbabilityBonus(reward);
+          if (addBonus > 0) {
+            earnedBonus += addBonus;
+            db.boxBonuses[student.name] = earnedBonus;
+          }
+          if (isPointReward(reward)) pointReward = Number(reward);
+        }
+        student.score = student.score - price + pointReward;
+        const outcome = draw.rank ? `${draw.rank}등 당첨(${reward})` : '미당첨';
+        db.history.push({ date: nowStr(), name: student.name, score: -price, reason: `랜덤 상자 구매·즉시 개봉: ${itemName} / 난수 ${draw.rawNumber} / 결과: ${outcome}` });
+        if (pointReward > 0) db.history.push({ date: nowStr(), name: student.name, score: pointReward, reason: `랜덤 상자 당첨 포인트 지급: ${itemName} ${draw.rank}등` });
+        msg = `${student.name} 학생이 ${itemName}을(를) 개봉했습니다.\n난수: ${draw.rawNumber}\n확률 보정: +${draw.probabilityBonus}%\n결과: ${outcome}\n현재 ${student.score}점입니다.`;
+      } else {
+        student.score -= price;
+        db.history.push({ date: nowStr(), name: student.name, score: -price, reason: `포인트 상점 구매: ${itemName}` });
+        msg = `${student.name} 학생이 "${itemName}"을(를) 구매했습니다. 현재 ${student.score}점입니다.`;
+      }
+
+      saveDB(db);
+      alert(msg);
+      renderStudentInfo(getStudentData().find(s => s.row === student.id));
+      loadStudentHistoryForCurrentStudent();
+      loadStudentShop();
+      loadInflationInfo();
+    }
+
+    function loadPuzzleBoard() {
+      if (!selectedStudent) return;
+      document.getElementById('puzzleSection').style.display = 'block';
+      const db = loadDB();
+      currentPuzzleData = db.puzzles[selectedStudent.name]?.opened || [];
+      renderPuzzle(currentPuzzleData);
+    }
+
+    function renderPuzzle(openedTiles) {
+      const ranges = [[1,16, 'q1'], [17,32, 'q2'], [33,48, 'q3'], [49,64, 'q4']];
+      document.getElementById('puzzleBoard').innerHTML = ranges.map(r => {
+        let tiles = '';
+        for (let i = r[0]; i <= r[1]; i++) {
+          tiles += `<div class="p-tile ${openedTiles.includes(i) ? 'opened' : ''}" onclick="handleTileClick(${i})">${i}</div>`;
+        }
+        return `<div class="puzzle-quadrant ${r[2]}">${tiles}</div>`;
+      }).join('');
+    }
+
+    function enableSpecificPuzzleMode() {
+      isSpecificMode = true;
+      alert("3포인트를 사용하여 열고 싶은 타일을 아래 퍼즐판에서 직접 클릭하세요!");
+    }
+
+    function handleTileClick(tileNum) {
+      if (!isSpecificMode) { alert("원하는 타일을 열려면 '3포인트 선택 뽑기' 버튼을 먼저 눌러주세요."); return; }
+      const msg = currentPuzzleData.includes(tileNum)
+        ? `이미 열려있는 ${tileNum}번 타일입니다. 3포인트를 사용하여 여시겠습니까?`
+        : `${tileNum}번 타일을 3포인트를 사용하여 여시겠습니까?`;
+      if (confirm(msg)) doPuzzle('specific', tileNum);
+      isSpecificMode = false;
+    }
+
+    function doPuzzle(mode, targetTile = null) {
+      if (!selectedStudent) return;
+      if (mode === 'random' && !confirm('1포인트를 사용하여 랜덤으로 퍼즐을 뽑으시겠습니까?')) return;
+
+      const db = loadDB();
+      const student = db.students.find(s => s.id === selectedStudent.row);
+      const cost = (mode === 'specific') ? 3 : 1;
+      if (student.score < cost) { alert(`포인트가 부족합니다. (필요: ${cost}점)`); return; }
+
+      if (!db.puzzles[student.name]) db.puzzles[student.name] = { opened: [], areas: [] };
+      const pObj = db.puzzles[student.name];
+      const tileToOpen = (mode === 'specific') ? targetTile : Math.floor(Math.random() * 64) + 1;
+
+      let netScore = -cost, eventMsg = [], isNew = false;
+      if (!pObj.opened.includes(tileToOpen)) {
+        isNew = true;
+        pObj.opened.push(tileToOpen);
+        pObj.opened.sort((a, b) => a - b);
+        if (tileToOpen % 2 !== 0) { netScore += 2; eventMsg.push('홀수 당첨(+2점)'); }
+        else { netScore -= 1; eventMsg.push('짝수 당첨(-1점)'); }
+      } else {
+        eventMsg.push('이미 열린 타일 중복! (포인트 차감만 발생)');
+      }
+
+      if (isNew) {
+        const check = (min, max) => { for (let i = min; i <= max; i++) if (!pObj.opened.includes(i)) return false; return true; };
+        [[1,1,16,'초록색'],[2,17,32,'빨강색'],[3,33,48,'노란색'],[4,49,64,'파랑색']].forEach(([id,min,max,label]) => {
+          if (!pObj.areas.includes(id) && check(min, max)) {
+            pObj.areas.push(id);
+            netScore += 10;
+            eventMsg.push(`[${label} 구역 완성! +10점]`);
+          }
+        });
+      }
+
+      if (pObj.opened.length === 64 && !pObj.areas.includes('ALL')) {
+        pObj.areas.push('ALL');
+        eventMsg.push('★퍼즐 전체 완성!★');
+        db.history.push({ date: nowStr(), name: student.name, score: 0, reason: '★★[알림] 스타벅스 아메리카노 쿠폰 당첨 (퍼즐 64개 완성)★★' });
+      }
+
+      student.score += netScore;
+      const logMsg = `퍼즐(${mode === 'specific' ? '3P 지정' : '1P 랜덤'}) No.${tileToOpen} / ` + eventMsg.join(', ');
+      db.history.push({ date: nowStr(), name: student.name, score: netScore, reason: logMsg });
+
+      saveDB(db);
+      alert(logMsg);
+      currentPuzzleData = pObj.opened;
+      renderPuzzle(currentPuzzleData);
+      renderStudentInfo(getStudentData().find(s => s.row === student.id));
+      loadStudentHistoryForCurrentStudent();
+      loadInflationInfo();
+    }
+
+    // ===== 관리자 기능 =====
+    function checkPassword() {
+      const pw = document.getElementById('adminPw').value;
+      if (pw === ADMIN_PASSWORD) {
+        document.getElementById('pwError').innerText = '';
+        showSection('adminSection');
+        loadAdminData();
+      } else {
+        document.getElementById('pwError').innerText = '비밀번호가 올바르지 않습니다.';
+      }
+    }
+
+    function toggleAdminTab(tabId) {
+      ['adminStudentTab', 'adminShopTab', 'adminGradeTab'].forEach(id => {
+        document.getElementById(id).style.display = (id === tabId) ? 'block' : 'none';
+      });
+      if (tabId === 'adminShopTab') loadAdminShop();
+      if (tabId === 'adminGradeTab') loadGradeTables();
+    }
+
+    function loadAdminData() {
+      const db = loadDB();
+      renderLootBoxBtn(db.lootBoxEnabled);
+      renderAdminStudentTable(getStudentData());
+      loadHistory();
+      loadGradeTables();
+      loadInflationInfo();
+    }
+
+    function renderLootBoxBtn(isEnabled) {
+      const btn = document.getElementById('lootBoxToggleBtn');
+      btn.innerText = isEnabled ? '상자 구매 ON' : '상자 구매 OFF';
+      btn.className = 'btn-toggle-box ' + (isEnabled ? 'btn-box-on' : 'btn-box-off');
+    }
+
+    function toggleLootBoxStatus() {
+      const db = loadDB();
+      db.lootBoxEnabled = !db.lootBoxEnabled;
+      saveDB(db);
+      renderLootBoxBtn(db.lootBoxEnabled);
+      alert(`학생 모드 상자 구매가 ${db.lootBoxEnabled ? '활성화(ON)' : '비활성화(OFF)'} 되었습니다.`);
+    }
+
+    function addStudent() {
+      const name = document.getElementById('newStudentName').value.trim();
+      const score = Number(document.getElementById('newStudentScore').value) || 0;
+      if (!name) { alert('이름을 입력해 주세요.'); return; }
+      const db = loadDB();
+      if (db.students.some(s => s.name === name)) { alert('이미 등록된 이름입니다.'); return; }
+      const nextId = db.students.length ? Math.max(...db.students.map(s => s.id)) + 1 : 1;
+      db.students.push({ id: nextId, name, score, password: '' });
+      saveDB(db);
+      document.getElementById('newStudentName').value = '';
+      document.getElementById('newStudentScore').value = '0';
+      loadAdminData();
+    }
+
+    function renderAdminStudentTable(students) {
+      const db = loadDB();
+      const inflation = getInflationInfo();
+      let shopOpts = '<option value="">-- 포인트 상점 선택 --</option>';
+      db.shopItems.filter(i => i.active === 'O').forEach(item => {
+        const eff = getEffectiveShopPrice(item.name, item.price, inflation.multiplier);
+        shopOpts += `<option value="${escapeJsString(item.name)}" data-baseprice="${item.price}">${item.name} (${eff}점)</option>`;
+      });
+
+      let html = `<table><tr><th>선택</th><th>이름</th><th>포인트</th><th>등급</th><th>상자 확률 보정</th><th>포인트 변동</th><th>사유</th><th>포인트 상점 항목</th><th>적용</th></tr>`;
+      students.forEach(s => {
+        html += `<tr>
+          <td><input type="checkbox" class="student-select-cb" value="${s.row}"></td>
+          <td><b>${s.name}</b></td>
+          <td><b>${s.score}점</b></td>
+          <td><span class="tier-badge">${s.tier}</span></td>
+          <td>+${s.boxProbabilityBonus}% (등급 +${s.tierBoxProbabilityBonus}%, 보유 +${s.earnedBoxProbabilityBonus}%)</td>
+          <td><input type="number" id="change_${s.row}" style="width:65px;" placeholder="예: 5, -3"></td>
+          <td><input type="text" id="reason_${s.row}" class="reason-input" placeholder="사유"></td>
+          <td><select id="shopSelect_${s.row}" class="admin-shop-select">${shopOpts}</select> <button onclick="applyAdminShopPurchase(${s.row})" style="padding:3px 6px; font-size:11px;">구매/적용</button></td>
+          <td><button onclick="applyPointChange(${s.row})">저장</button></td>
+        </tr>`;
+      });
+      document.getElementById('adminTableContainer').innerHTML = html + '</table>';
+    }
+
+    function applyPointChange(id) {
+      const val = Number(document.getElementById(`change_${id}`).value);
+      const reason = document.getElementById(`reason_${id}`).value || '관리자 직접 변동';
+      if (isNaN(val) || !document.getElementById(`change_${id}`).value) { alert('유효한 포인트를 입력하세요.'); return; }
+      const db = loadDB();
+      const s = db.students.find(x => x.id === id);
+      s.score += val;
+      db.history.push({ date: nowStr(), name: s.name, score: val, reason });
+      saveDB(db);
+      loadAdminData();
+    }
+
+    function applyAdminShopPurchase(id) {
+      const sel = document.getElementById(`shopSelect_${id}`);
+      if (!sel.value) { alert('상점 항목을 선택해 주세요.'); return; }
+      const itemName = sel.value;
+      const basePrice = Number(sel.options[sel.selectedIndex].getAttribute('data-baseprice')) || 0;
+      if (!confirm(`"${itemName}" 항목을 구매/적용하시겠습니까?`)) return;
+
+      const db = loadDB();
+      const s = db.students.find(x => x.id === id);
+      const inflation = getInflationInfo();
+      const price = getEffectiveShopPrice(itemName, basePrice, inflation.multiplier);
+      if (s.score < price) { alert(`포인트가 부족합니다. 필요: ${price}점`); return; }
+
+      s.score -= price;
+      db.history.push({ date: nowStr(), name: s.name, score: -price, reason: `[관리자 적용] 상점 구매: ${itemName}` });
+      saveDB(db);
+      alert('적용되었습니다.');
+      loadAdminData();
+    }
+
+    function toggleBulkInput() {
+      const box = document.getElementById('bulkInputSection');
+      box.style.display = (box.style.display === 'block') ? 'none' : 'block';
+    }
+
+    function selectAllTableStudents(checked) {
+      document.querySelectorAll('.student-select-cb').forEach(cb => cb.checked = checked);
+    }
+
+    function saveBulkInput() {
+      const reason = document.getElementById('bulkReason').value.trim() || '관리자 일괄 입력';
+      const amount = Number(document.getElementById('bulkAmount').value);
+      const cbs = document.querySelectorAll('.student-select-cb:checked');
+      if (isNaN(amount) || !document.getElementById('bulkAmount').value) { alert('포인트를 입력하세요.'); return; }
+      if (cbs.length === 0) { alert('학생을 선택하세요.'); return; }
+
+      const db = loadDB();
+      cbs.forEach(cb => {
+        const s = db.students.find(x => x.id === Number(cb.value));
+        if (s) {
+          s.score += amount;
+          db.history.push({ date: nowStr(), name: s.name, score: amount, reason });
+        }
+      });
+      saveDB(db);
+      document.getElementById('bulkReason').value = '';
+      document.getElementById('bulkAmount').value = '';
+      document.getElementById('bulkInputSection').style.display = 'none';
+      loadAdminData();
+    }
+
+    function runSettlement() {
+      if (!confirm('전체 학생 정산을 진행하시겠습니까? (등급별 이자 자동 지급)')) return;
+      const rateMap = { "1층": 0.05, "2층": 0.10, "3층": 0.15, "4층": 0.20, "5층": 0.25, "6층": 0.30 };
+      const db = loadDB();
+      db.students.forEach(s => {
+        const tier = calculateTier(s.score);
+        const rate = rateMap[tier] || 0;
+        if (rate > 0 && s.score > 0) {
+          const interest = Math.floor(s.score * rate);
+          if (interest > 0) {
+            s.score += interest;
+            db.history.push({ date: nowStr(), name: s.name, score: interest, reason: `정산 이자 지급 (${tier} ${rate * 100}%)` });
+          }
+        }
+      });
+      saveDB(db);
+      alert('정산이 완료되었습니다.');
+      loadAdminData();
+    }
+
+    function loadHistory() {
+      const db = loadDB();
+      const logs = db.history.slice().reverse();
+      const box = document.getElementById('historyTableContainer');
+      if (logs.length === 0) { box.innerHTML = '<p>변동 내역이 없습니다.</p>'; return; }
+      let html = `<table><tr><th>일시</th><th>이름</th><th>변동 포인트</th><th>내역(사유)</th></tr>`;
+      logs.forEach(log => {
+        const color = log.score >= 0 ? 'blue' : 'red';
+        const sign = log.score > 0 ? '+' : '';
+        html += `<tr><td>${log.date}</td><td><b>${log.name}</b></td><td style="color:${color}; font-weight:bold;">${sign}${log.score}</td><td style="text-align:left;">${log.reason}</td></tr>`;
+      });
+      box.innerHTML = html + '</table>';
+    }
+
+    function loadAdminShop() {
+      const db = loadDB();
+      let html = `<table><tr><th>상품명</th><th>기본 필요점수</th><th>활성화 여부</th></tr>`;
+      db.shopItems.forEach(item => {
+        html += `<tr><td style="text-align:left;"><b>${item.name}</b></td><td><b>${item.price}점</b></td><td><b>${item.active}</b></td></tr>`;
+      });
+      document.getElementById('adminShopTableContainer').innerHTML = html + '</table>';
+    }
+
+    function saveShopItem() {
+      const name = document.getElementById('newItemName').value.trim();
+      const price = Number(document.getElementById('newItemPrice').value);
+      const active = document.getElementById('newItemStatus').value;
+      if (!name || isNaN(price)) { alert('내용과 차감 점수를 입력하세요.'); return; }
+      const db = loadDB();
+      db.shopItems.push({ name, price, active });
+      saveDB(db);
+      document.getElementById('newItemName').value = '';
+      document.getElementById('newItemPrice').value = '';
+      loadAdminShop();
+      loadAdminData();
+    }
+
+    function loadGradeTables() {
+      const info = {
+        classTitle: '1학년 5반', clubTitle: '동아리 활동',
+        classGrades: [
+          { no: 1, tier: '지하실', desc: '포인트 0점 이하', benefit: '아무 혜택도 누릴 수 없음' },
+          { no: 2, tier: '1층', desc: '포인트 0점 초과 50점 미만', benefit: '기존 혜택 + 상자 당첨 확률 10%' },
+          { no: 3, tier: '2층', desc: '포인트 50점 이상 100점 미만', benefit: '기존 혜택 + 상자 당첨 확률 20%' },
+          { no: 4, tier: '3층', desc: '포인트 100점 이상 300점 미만', benefit: '기존 혜택 + 상자 당첨 확률 30%' },
+          { no: 5, tier: '4층', desc: '포인트 300점 이상 500점 미만', benefit: '기존 혜택 + 상자 당첨 확률 40%' },
+          { no: 6, tier: '5층', desc: '포인트 500점 이상 1000점 미만', benefit: '기존 혜택 + 상자 당첨 확률 50%' },
+          { no: 7, tier: '6층', desc: '포인트 1000점 이상', benefit: '기존 혜택 + 상자 당첨 확률 60%' }
+        ],
+        clubGrades: [
+          { no: 1, tier: '지하실', desc: '포인트 0점 이하', benefit: '아무 혜택도 누릴 수 없음' },
+          { no: 2, tier: '1층', desc: '포인트 0점 초과 30점 미만', benefit: '1개월 마다 5% 이자' },
+          { no: 3, tier: '2층', desc: '포인트 30점 이상 60점 미만', benefit: '1개월 마다 10% 이자' },
+          { no: 4, tier: '3층', desc: '포인트 60점 이상 100점 미만', benefit: '1개월 마다 15% 이자' },
+          { no: 5, tier: '4층', desc: '포인트 100점 이상 200점 미만', benefit: '1개월 마다 20% 이자' },
+          { no: 6, tier: '5층', desc: '포인트 200점 이상 500점 미만', benefit: '1개월 마다 25% 이자' },
+          { no: 7, tier: '6층', desc: '포인트 500점 이상', benefit: '1개월 마다 30% 이자' }
+        ]
+      };
+      let html = `<div class="grade-title">${info.classTitle}</div><table><tr><th>연번</th><th>등급</th><th>내용</th><th>혜택</th></tr>`;
+      info.classGrades.forEach(g => html += `<tr><td>${g.no}</td><td><span class="tier-badge">${g.tier}</span></td><td>${g.desc}</td><td>${g.benefit}</td></tr>`);
+      html += `</table><div class="grade-sub">${info.clubTitle}</div><table><tr><th>연번</th><th>등급</th><th>내용</th><th>혜택</th></tr>`;
+      info.clubGrades.forEach(g => html += `<tr><td>${g.no}</td><td><span class="tier-badge">${g.tier}</span></td><td>${g.desc}</td><td>${g.benefit}</td></tr>`);
+      html += `</table><div class="grade-note">* 동아리 활동 이자는 정산 버튼 실행 시 해당 등급 이율에 따라 포인트로 지급됩니다.</div>`;
+      document.getElementById('studentGradeContainer').innerHTML = html;
+      document.getElementById('adminGradeContainer').innerHTML = html;
+    }
+
+    // ===== 백업 / 복원 / 초기화 =====
+    function exportDataJson() {
+      const data = JSON.stringify(loadDB(), null, 2);
+      const blob = new Blob([data], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `포인트시스템_백업_${nowStr().slice(0,10)}.json`;
+      a.click();
+    }
+
+    function importDataJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed.students || !parsed.history) throw new Error('형식이 올바르지 않습니다.');
+          saveDB(parsed);
+          alert('백업 데이터를 성공적으로 불러왔습니다.');
+          loadAdminData();
+        } catch (err) {
+          alert('불러오기 실패: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function resetAllData() {
+      if (!confirm('모든 데이터를 초기 샘플 상태로 되돌리시겠습니까?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      loadAdminData();
+    }
+
+    function escapeJsString(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+
+    document.getElementById('studentLoginPw').addEventListener('keydown', e => { if (e.key === 'Enter') loginStudent(); });
+    document.getElementById('studentLoginName').addEventListener('keydown', e => { if (e.key === 'Enter') loginStudent(); });
+
+    loadInflationInfo();
+  </script>
+  const API_URL = "https://point-api.darklonier00.workers.dev";
+</body>
+</html>
